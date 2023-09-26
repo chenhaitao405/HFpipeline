@@ -10,3 +10,4 @@ generated/
 Default/
 mlruns/
 custom_yolo*.yaml
+/data

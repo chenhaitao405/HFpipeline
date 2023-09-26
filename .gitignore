@@ -1,0 +1,12 @@
+.ipynb_checkpoints
+.dagshub
+.DS_Store
+
+*.pt
+
+__pycache__
+
+generated/
+Default/
+mlruns/
+custom_yolo*.yaml

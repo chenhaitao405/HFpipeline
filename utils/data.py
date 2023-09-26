@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import pandas as pd
@@ -27,6 +28,26 @@ def create_splits(df, train = 0.6, valid=0.3, test=0.1):
     test_df['split'] = 'test'
 
     return pd.concat([train_df, valid_df, test_df], ignore_index=True)
+
+
+def create_deterministic_splits(df, train=20, valid=10, test=20):
+    df['hash'] = df['path'].apply(lambda x: hashlib.md5(x.encode()).digest())
+    df = df.sort_values(by='hash')
+    df = df.reset_index(drop=True)
+    df['split'] = None
+    
+    train_end = train - 1
+    valid_begin = train
+    valid_end = train + valid - 1
+    test_begin = train + valid
+    test_end = train + valid + test - 1
+    
+    df.loc[:train_end, 'split'] = 'train'
+    df.loc[valid_begin:valid_end, 'split'] = 'valid'
+    df.loc[test_begin:test_end, 'split'] = 'test'
+    
+    del df['hash']
+    return df[df['split'].notnull()]
 
 
 class DataFunctions():

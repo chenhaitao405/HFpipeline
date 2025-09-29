@@ -162,7 +162,7 @@ class YOLOAnnotationConverter():
             return json.dumps(task).encode()
     
     def from_de(self, row):
-        annotation_data = row["annotation"]
+        annotation_data = row["annotations"]
         ls_converter = DagsConverter(self.config, self.dataset_dir, download_resources=False)
         ls_converter.convert_to_yolo(input_data=annotation_data,
                                      output_dir=self.dataset_dir,

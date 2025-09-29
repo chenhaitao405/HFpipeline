@@ -105,8 +105,8 @@ class DataFunctions():
             self.remove_yolo_v8_labels()
 
         # 标签转换
-        for dp in dataset.all().get_blob_fields(label_field ):
-            self.yolo_conv.from_de(dp, label_field )
+        for dp in dataset.all().get_blob_fields(label_field):
+            self.yolo_conv.from_de(dp, label_field)
 
         train = 'images/train'
         val = 'images/valid'

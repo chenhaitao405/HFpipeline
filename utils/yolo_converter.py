@@ -160,15 +160,74 @@ class YOLOAnnotationConverter():
 
         if task:
             return json.dumps(task).encode()
-    
-    def from_de(self, row):
-        annotation_data = row["annotations"]
-        ls_converter = DagsConverter(self.config, self.dataset_dir, download_resources=False)
-        ls_converter.convert_to_yolo(input_data=annotation_data,
-                                     output_dir=self.dataset_dir,
-                                     output_label_dir=os.path.join(self.dataset_dir, "labels", row['split'], *(row['path'].split("/")[:-1])),
-                                     is_dir=False)
 
-        # Add new classes to converter config
-        ls_converter._get_labels()
-        self._update_classes_from_file()
+    def from_de(self, row, label_field="annotation"):
+        import os
+
+        # 获取标注数据
+        annotations_data = row[label_field]
+
+        # 检查是否是 MetadataAnnotations 对象
+        if hasattr(annotations_data, '__class__') and 'MetadataAnnotations' in str(type(annotations_data)):
+            # 直接转换为 YOLO 格式
+
+            # 确定标签文件路径
+            image_path = row.path  # 直接访问属性
+            split = row.metadata.get('split')  # 从metadata字典获取
+
+            # 创建标签目录
+            label_dir = os.path.join(self.dataset_dir, "labels", split)
+            os.makedirs(label_dir, exist_ok=True)
+
+            # 生成标签文件名
+            filename = os.path.splitext(os.path.basename(image_path))[0]
+            label_path = os.path.join(label_dir, filename + '.txt')
+
+            # 准备YOLO格式的标注
+            yolo_annotations = []
+
+            for ann in annotations_data.annotations:
+                # 获取类别名称和ID
+                for category_name in ann.categories.keys():
+                    # 确保类别在类别列表中
+                    if category_name not in self.classes:
+                        self.classes.append(category_name)
+
+                    category_id = self.classes.index(category_name)
+
+                    # 构建YOLO格式的多边形标注
+                    # ann.points 已经是归一化坐标 (0-1)
+                    points = []
+                    for point in ann.points:
+                        points.extend([point.x, point.y])
+
+                    # YOLO格式：类别ID + 所有点的坐标
+                    yolo_annotation = [category_id] + points
+                    yolo_annotations.append(yolo_annotation)
+
+            # 写入标签文件
+            with open(label_path, 'w') as f:
+                for annotation in yolo_annotations:
+                    # 将所有值转换为字符串并用空格连接
+                    line = ' '.join(str(val) for val in annotation)
+                    f.write(line + '\n')
+
+            # 更新classes.txt文件
+            classes_file = os.path.join(self.dataset_dir, 'classes.txt')
+            with open(classes_file, 'w') as f:
+                for class_name in self.classes:
+                    f.write(class_name + '\n')
+
+        else:
+            # 原有的处理逻辑（针对其他格式）
+            ls_converter = DagsConverter(self.config, self.dataset_dir, download_resources=False)
+            ls_converter.convert_to_yolo(input_data=annotations_data,
+                                         output_dir=self.dataset_dir,
+                                         output_label_dir=os.path.join(self.dataset_dir, "labels",
+                                                                       row.metadata['split'],
+                                                                       *(row.path.split("/")[:-1])),
+                                         is_dir=False)
+
+            # 更新类别
+            ls_converter._get_labels()
+            self._update_classes_from_file()
